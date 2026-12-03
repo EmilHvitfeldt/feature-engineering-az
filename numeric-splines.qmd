@@ -403,26 +403,37 @@ log_rec |>
 ```{python}
 #| label: python-setup
 #| echo: false
+import warnings
 import pandas as pd
-from sklearn import set_config
 
-set_config(transform_output="pandas")
+# numpy on macOS can emit spurious floating point warnings from matrix multiplication
+warnings.filterwarnings("ignore", category=RuntimeWarning, message=".*matmul")
 pd.set_option('display.precision', 3)
 ```
 
 We are using the `ames` data set for examples.
-{sklearn} provided the `SplineTransformer()` method we can use.
+{mlfeatures} provides the `StepSplineNatural()` and `StepSplineMonotone()` steps for natural splines and monotone splines.
 
 ```{python}
-#| label: splinetransformer
+#| label: stepspline
 from feazdata import ames
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import SplineTransformer
+from mlfeatures import Recipe, StepSplineNatural, StepSplineMonotone
 
-ct = ColumnTransformer(
-    [('spline', SplineTransformer(), ['Lot_Area'])], 
-    remainder="passthrough")
+recipe = (
+    Recipe()
+    .add(StepSplineNatural(["Lot_Area"], deg_free=3))
+    .add(StepSplineMonotone(["Year_Built"], deg_free=4))
+)
+fitted = recipe.fit(ames)
+fitted.transform(ames).filter(regex="^(Lot_Area|Year_Built)")
+```
 
-ct.fit(ames)
-ct.transform(ames)
+`StepSplineMonotone()` defaults to cubic splines, 
+but we can change that by specifying which polynomial degree we want with the `degree` argument.
+
+```{python}
+#| label: stepsplinemonotone-degree
+recipe = Recipe().add(StepSplineMonotone(["Year_Built"], deg_free=4, degree=1))
+fitted = recipe.fit(ames)
+fitted.transform(ames).filter(regex="^Year_Built")
 ```

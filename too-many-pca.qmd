@@ -444,4 +444,51 @@ pca_rec |>
 
 ## Python Examples
 
-WIP
+```{python}
+#| label: python-setup
+#| echo: false
+import warnings
+import pandas as pd
+
+# numpy on macOS can emit spurious floating point warnings from matrix multiplication
+warnings.filterwarnings("ignore", category=RuntimeWarning, message=".*matmul")
+pd.set_option('display.precision', 3)
+```
+
+We are using the `ames` data set for examples, 
+keeping only the numeric columns.
+{mlfeatures} provides the `StepPca()` step, 
+which replaces the columns it is applied to with the principal components.
+`StepPca()` centers the columns but doesn't scale them, 
+so we normalize them first with `StepNormalize()`.
+The `num_comp` argument determines how many components are generated, and defaults to `5`.
+
+```{python}
+#| label: steppca
+from feazdata import ames
+from mlfeatures import Recipe, StepNormalize, StepPca
+from mlfeatures import Selectors as s
+
+ames_num = ames.select_dtypes("number")
+
+recipe = (
+    Recipe(target="Sale_Price")
+    .add(StepNormalize(s.numeric_features()))
+    .add(StepPca(s.numeric_features(), num_comp=5))
+)
+fitted = recipe.fit(ames_num)
+fitted.transform(ames_num)
+```
+
+We can generate more components by increasing `num_comp`.
+
+```{python}
+#| label: steppca-num_comp
+recipe = (
+    Recipe(target="Sale_Price")
+    .add(StepNormalize(s.numeric_features()))
+    .add(StepPca(s.numeric_features(), num_comp=10))
+)
+fitted = recipe.fit(ames_num)
+fitted.transform(ames_num)
+```

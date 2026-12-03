@@ -232,27 +232,50 @@ log_rec |>
 #| label: python-setup
 #| echo: false
 import pandas as pd
-from sklearn import set_config
 
-set_config(transform_output="pandas")
 pd.set_option('display.precision', 3)
 ```
 
 We are using the `ames` data set for examples.
-{feature_engine} provided the `LogCpTransformer()` which is just what we need in this instance.
-This transformer lets us set an offset `C` that is calculated before taking the logarithm to avoid taking the log of a non-positive number.
-If we knew that there weren't any non-positive numbers then we could use the `LogTransformer` instead.
+{mlfeatures} provides the `StepLog()` step,
+which out of the box uses $e$ as the base with an offset of 0.
 
 ```{python}
-#| label: loccptransformer
+#| label: steplog
 from feazdata import ames
-from sklearn.compose import ColumnTransformer
-from feature_engine.transformation import LogCpTransformer
+from mlfeatures import Recipe, StepLog
 
-ct = ColumnTransformer(
-    [('log', LogCpTransformer(C=1), ['Wood_Deck_SF'])], 
-    remainder="passthrough")
+recipe = Recipe().add(StepLog(["Lot_Area"]))
+fitted = recipe.fit(ames)
+fitted.transform(ames)[["Sale_Price", "Lot_Area"]]
+```
 
-ct.fit(ames)
-ct.transform(ames)
+The base can be changed by setting the `base` argument.
+
+```{python}
+#| label: steplog-base-2
+recipe = Recipe().add(StepLog(["Lot_Area"], base=2))
+fitted = recipe.fit(ames)
+fitted.transform(ames)[["Sale_Price", "Lot_Area"]]
+```
+
+If we have non-positive values, 
+which we do in the `Wood_Deck_SF` variable because it has quite a lot of zeroes,
+we get `-inf` which isn't going to work.
+`StepLog()` warns us when this happens.
+
+```{python}
+#| label: steplog-zeros
+recipe = Recipe().add(StepLog(["Wood_Deck_SF"]))
+fitted = recipe.fit(ames)
+fitted.transform(ames).loc[ames["Wood_Deck_SF"] == 0, ["Sale_Price", "Wood_Deck_SF"]]
+```
+
+Setting the `offset` argument helps us to deal with that problem.
+
+```{python}
+#| label: steplog-offset
+recipe = Recipe().add(StepLog(["Wood_Deck_SF"], offset=1))
+fitted = recipe.fit(ames)
+fitted.transform(ames).loc[ames["Wood_Deck_SF"] == 0, ["Sale_Price", "Wood_Deck_SF"]]
 ```

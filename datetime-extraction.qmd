@@ -189,5 +189,65 @@ date_rec |>
 
 ## Python Examples
 
-I'm not aware of a good way to do this in a scikit-learn way.
-Please file an [issue on github](https://github.com/EmilHvitfeldt/feature-engineering-az/issues/new?assignees=&labels=&projects=&template=general-issue.md&title) if you know of a good way.
+We use the `hotels` data set that ships with {mlfeatures},
+a polars data frame with an `arrival_date` column of dtype `Date`.
+
+```{python}
+#| label: hotels
+from mlfeatures.data import hotels
+
+hotels.select("arrival_date")
+```
+
+{mlfeatures} provides `StepDateFeatures()` for date columns and `StepDatetimeFeatures()` for sub-day features.
+
+```{python}
+#| label: stepdatefeatures
+import polars.selectors as cs
+from mlfeatures import Recipe, StepDateFeatures
+
+recipe = Recipe().add(StepDateFeatures(["arrival_date"]))
+fitted = recipe.fit(hotels)
+fitted.transform(hotels).select(cs.starts_with("arrival_date"))
+```
+
+The `features` argument picks others from `"year"`, `"month"`, `"day"`, `"dow"` (day of week) and `"doy"` (day of year).
+
+```{python}
+#| label: stepdatefeatures-features
+recipe = Recipe().add(StepDateFeatures(["arrival_date"], features=["year", "doy", "dow"]))
+fitted = recipe.fit(hotels)
+fitted.transform(hotels).select(cs.starts_with("arrival_date"))
+```
+
+`"month"` and `"dow"` are integers unless listed in `categorical`.
+
+```{python}
+#| label: stepdatefeatures-categorical
+recipe = Recipe().add(
+    StepDateFeatures(
+        ["arrival_date"],
+        features=["year", "month", "dow"],
+        categorical=["month", "dow"],
+    )
+)
+fitted = recipe.fit(hotels)
+fitted.transform(hotels).select(cs.starts_with("arrival_date"))
+```
+
+`StepHoliday()` creates an indicator column per holiday, named `<column>_<holiday>`, 
+using the [holidays](https://pypi.org/project/holidays/) library.
+Names are looked up for the `country` (default `"US"`) and optional `subdiv`.
+
+```{python}
+#| label: stepholiday
+import polars as pl
+from mlfeatures import StepHoliday
+
+recipe = Recipe().add(
+    StepHoliday(["arrival_date"], holidays=["New Year's Day", "Christmas Day", "Independence Day"])
+)
+fitted = recipe.fit(hotels)
+holiday_features = fitted.transform(hotels)
+holiday_features.filter(pl.col("arrival_date_christmas_day") == 1).select(cs.starts_with("arrival_date"))
+```

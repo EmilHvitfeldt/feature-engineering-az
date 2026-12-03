@@ -32,4 +32,70 @@ This makes it so it has the same structure as PCA, but the loadings will be diff
 
 ## R Examples
 
+```{r}
+#| label: tmp-force-knitr
+#| include: false
+# TODO: remove once this chapter has real R examples.
+# An R chunk makes quarto use the knitr engine instead of jupyter.
+```
+
 ## Python Examples
+
+```{python}
+#| label: python-setup
+#| echo: false
+import warnings
+import pandas as pd
+
+# numpy on macOS can emit spurious floating point warnings from matrix multiplication
+warnings.filterwarnings("ignore", category=RuntimeWarning, message=".*matmul")
+pd.set_option('display.precision', 3)
+```
+
+We are using the `ames` data set for examples, 
+keeping only the numeric columns.
+{mlfeatures} provides the `StepPls()` step,
+which replaces the columns it is applied to with the PLS components.
+Unlike with PCA, 
+we need to give it the outcome,
+which is what the `target` argument is for.
+We also set `target="Sale_Price"` when creating the recipe, 
+so the outcome isn't one of the columns being projected.
+Like `StepPca()`, 
+`StepPls()` centers the columns but doesn't scale them, 
+so we normalize them first with `StepNormalize()`.
+The `num_comp` argument determines how many components are generated, and defaults to `5`.
+
+```{python}
+#| label: steppls
+from feazdata import ames
+from mlfeatures import Recipe, StepNormalize, StepPls
+from mlfeatures import Selectors as s
+
+ames_num = ames.select_dtypes("number")
+
+recipe = (
+    Recipe(target="Sale_Price")
+    .add(StepNormalize(s.numeric_features()))
+    .add(StepPls(s.numeric_features(), target="Sale_Price", num_comp=5))
+)
+fitted = recipe.fit(ames_num)
+fitted.transform(ames_num)
+```
+
+We can generate fewer components by lowering `num_comp`.
+
+```{python}
+#| label: steppls-num_comp
+recipe = (
+    Recipe(target="Sale_Price")
+    .add(StepNormalize(s.numeric_features()))
+    .add(StepPls(s.numeric_features(), target="Sale_Price", num_comp=2))
+)
+fitted = recipe.fit(ames_num)
+fitted.transform(ames_num)
+```
+
+The outcome doesn't have to be numeric.
+If it is a categorical column, 
+`StepPls()` performs partial least squares discriminant analysis instead.

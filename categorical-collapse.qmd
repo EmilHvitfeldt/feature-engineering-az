@@ -269,4 +269,52 @@ rec_cart |>
 
 ## Python Examples
 
-<https://github.com/skrub-data/skrub>
+```{python}
+#| label: python-setup
+#| echo: false
+import pandas as pd
+
+pd.set_option('display.precision', 3)
+```
+
+We are using the `ames` data set for examples.
+{mlfeatures} provides the `StepOther()` step, 
+which turns infrequent levels into `"other"`.
+The `threshold` argument determines the cutoff, 
+as the proportion of samples a level must have to be kept.
+
+```{python}
+#| label: stepother
+from feazdata import ames
+from mlfeatures import Recipe, StepOther
+
+recipe = Recipe(target="Sale_Price").add(StepOther(["Exterior_2nd"], threshold=0.1))
+fitted = recipe.fit(ames)
+fitted.transform(ames)[["Sale_Price", "Exterior_2nd"]]
+```
+
+We can count the levels to see which ones were kept.
+
+```{python}
+#| label: stepother-counts
+fitted.transform(ames)["Exterior_2nd"].value_counts()
+```
+
+Selecting a higher threshold turns more levels into `"other"`.
+
+```{python}
+#| label: stepother-threshold-higher
+recipe = Recipe(target="Sale_Price").add(StepOther(["Exterior_2nd"], threshold=0.5))
+fitted = recipe.fit(ames)
+fitted.transform(ames)["Exterior_2nd"].value_counts()
+```
+
+Instead of a proportion, 
+we can use the `min_count` argument to set the cutoff as the number of samples a level must have.
+
+```{python}
+#| label: stepother-min_count
+recipe = Recipe(target="Sale_Price").add(StepOther(["Exterior_2nd"], min_count=500))
+fitted = recipe.fit(ames)
+fitted.transform(ames)["Exterior_2nd"].value_counts()
+```

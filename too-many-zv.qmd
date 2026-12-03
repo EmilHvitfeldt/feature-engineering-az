@@ -130,41 +130,40 @@ nzv_rec |>
 #| label: python-setup
 #| echo: false
 import pandas as pd
-from sklearn import set_config
 
-set_config(transform_output="pandas")
 pd.set_option('display.precision', 3)
 ```
 
 We are using the `ames` data set for examples.
-{sklearn} provided the `VarianceThreshold()` method we can use.
-With this, we can set the `threshold` argument to specify the threshold of when to remove.
-The default `0` will remove zero-variance columns.
+{mlfeatures} provides `StepDropZeroVariance()` and `StepDropNearZeroVariance()`.
+No column in `ames` has zero variance, so we add a constant one.
 
 ```{python}
-#| label: variancethreshold
+#| label: stepdropzerovariance
 from feazdata import ames
-from sklearn.compose import ColumnTransformer
-from sklearn.feature_selection import VarianceThreshold
-from sklearn.compose import make_column_selector
-import numpy as np
+from mlfeatures import Recipe, StepDropZeroVariance, StepDropNearZeroVariance
+from mlfeatures import Selectors as s
 
-ct = ColumnTransformer(
-    [('onehot', VarianceThreshold(threshold=0), make_column_selector(dtype_include=np.number))], 
-    remainder="passthrough")
+ames_zv = ames.assign(Constant=1)
 
-ct.fit(ames)
-ct.transform(ames)
+recipe = Recipe(target="Sale_Price").add(StepDropZeroVariance(s.features()))
+fitted = recipe.fit(ames_zv)
 ```
 
-but we can change that threshold to remove near-zero variance columns.
+We find the removed columns by comparing column names before and after.
 
 ```{python}
-#| label: variancethreshold-0.2
-ct = ColumnTransformer(
-    [('onehot', VarianceThreshold(threshold=0.2), make_column_selector(dtype_include=np.number))], 
-    remainder="passthrough")
+#| label: stepdropzerovariance-removed
+sorted(set(ames_zv.columns) - set(fitted.transform(ames_zv).columns))
+```
 
-ct.fit(ames)
-ct.transform(ames)
+`StepDropNearZeroVariance()` removes columns dominated by a single value. 
+The ratio of the most common to the second most common count must exceed `freq_cut` (default `95 / 5`), 
+and the percentage of unique values must be at most `unique_cut` (default `10`).
+
+```{python}
+#| label: stepdropnearzerovariance
+recipe = Recipe(target="Sale_Price").add(StepDropNearZeroVariance(s.features()))
+fitted = recipe.fit(ames)
+sorted(set(ames.columns) - set(fitted.transform(ames).columns))
 ```
