@@ -101,7 +101,62 @@ And we see that we get no error or anything.
 
 ## Python Examples
 
-I'm not aware of a good way to do this in a scikit-learn way.
-Please file an [issue on github](https://github.com/EmilHvitfeldt/feature-engineering-az/issues/new?assignees=&labels=&projects=&template=general-issue.md&title) if you know of a good way.
+```{python}
+#| label: python-setup
+#| echo: false
+import pandas as pd
 
-See <https://github.com/EmilHvitfeldt/feature-engineering-az/issues/40> for progress.
+pd.set_option('display.precision', 3)
+```
+
+We will be using the `flights` data set from {feazdata}, which contains the flights of the first day of 2013 from the nycflights13 data set.
+We split it into a training and a testing data set.
+
+```{python}
+#| label: flights-split-python
+from feazdata import flights
+from sklearn.model_selection import train_test_split
+
+flights_train, flights_test = train_test_split(flights, random_state=72)
+```
+
+Looking at the testing data is normally off limits, but here it is for educational purposes.
+These carriers show up in the testing data but not the training data.
+
+```{python}
+#| label: flights-uniques-python
+sorted(set(flights_test["carrier"]) - set(flights_train["carrier"]))
+```
+
+First, dummy variables without any adjusting.
+
+```{python}
+#| label: non-adjusted-stepdummy
+from mlfeatures import Recipe, StepDummy, StepOther
+
+unseen_carriers = set(flights_test["carrier"]) - set(flights_train["carrier"])
+unseen_rows = flights_test["carrier"].isin(unseen_carriers)
+
+recipe = Recipe(target="arr_delay").add(StepDummy(["carrier"]))
+fitted = recipe.fit(flights_train)
+fitted.transform(flights_test).loc[unseen_rows].filter(regex="carrier")
+```
+
+We get a warning and missing values in the affected rows.
+`StepOther()` turns infrequent levels,
+and levels unseen during training, into `"other"`.
+This is the closest {mlfeatures} gets to `step_novel()`, 
+though unseen levels share the `"other"` level with infrequent ones instead of getting their own.
+
+```{python}
+#| label: adjusted-stepdummy
+recipe = (
+    Recipe(target="arr_delay")
+    .add(StepOther(["carrier"]))
+    .add(StepDummy(["carrier"]))
+)
+fitted = recipe.fit(flights_train)
+fitted.transform(flights_test).loc[unseen_rows].filter(regex="carrier")
+```
+
+And we see that we get no warning or missing values.

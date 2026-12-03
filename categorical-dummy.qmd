@@ -265,42 +265,30 @@ onehot_rec |>
 #| label: python-setup
 #| echo: false
 import pandas as pd
-from sklearn import set_config
 
-set_config(transform_output="pandas")
 pd.set_option('display.precision', 3)
 ```
 
 We are using the `ames` data set for examples.
-{sklearn} provided the `OneHotEncoder()` method we can use.
-Below we see how it can be used with the `MS_Zoning` columns.
-
-::: callout-note
-We are setting `sparse_output=False` in this example because we are having `transform()` return pandas data frames for better printing.
-:::
+{mlfeatures} provides the `StepDummy()` step for dummy encoding, and the `StepOneHot()` step for one-hot encoding.
+Below we see how `StepDummy()` can be used with the `MS_Zoning` column.
+It leaves out the first level, so a column with 7 levels gives us 6 dummy columns.
 
 ```{python}
-#| label: onehotencoder
+#| label: stepdummy
 from feazdata import ames
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder
+from mlfeatures import Recipe, StepDummy, StepOneHot
 
-ct = ColumnTransformer(
-    [('onehot', OneHotEncoder(sparse_output=False), ['MS_Zoning'])], 
-    remainder="passthrough")
-
-ct.fit(ames)
-ct.transform(ames).filter(regex=("MS_Zoning.*"))
+recipe = Recipe().add(StepDummy(["MS_Zoning"]))
+fitted = recipe.fit(ames)
+fitted.transform(ames).filter(regex="MS_Zoning.*")
 ```
 
-By default `OneHotEncoder()` performs one-hot encoding, we can change this to dummy encoding by setting `drop='first'`.
+`StepOneHot()` gives us the complete one-hot encoding results, with a column for every level.
 
 ```{python}
-#| label: onehotencoder-drop-first
-ct = ColumnTransformer(
-    [('dummy', OneHotEncoder(sparse_output=False, drop='first'), ['MS_Zoning'])], 
-    remainder="passthrough")
-
-ct.fit(ames)
-ct.transform(ames).filter(regex=("MS_Zoning.*"))
+#| label: steponehot
+recipe = Recipe().add(StepOneHot(["MS_Zoning"]))
+fitted = recipe.fit(ames)
+fitted.transform(ames).filter(regex="MS_Zoning.*")
 ```

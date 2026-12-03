@@ -145,5 +145,44 @@ recipe(Sale_Price ~ ., data = ames) |>
 
 ## Python Examples
 
-I'm not aware of a good way to do this in a scikit-learn way.
-Please file an [issue on github](https://github.com/EmilHvitfeldt/feature-engineering-az/issues/new?assignees=&labels=&projects=&template=general-issue.md&title) if you know of a good way.
+```{python}
+#| label: python-setup
+#| echo: false
+import pandas as pd
+
+pd.set_option('display.precision', 3)
+```
+
+We are using the `ames` data set for examples.
+{mlfeatures} provides the `StepDropCorr()` step, 
+which performs the simple correlation filter described at the beginning of this chapter.
+We set `target="Sale_Price"` when creating the recipe and use `s.numeric_features()`,
+so the target isn't considered for removal.
+The `threshold` argument defaults to `0.9`.
+
+```{python}
+#| label: stepdropcorr
+from feazdata import ames
+from mlfeatures import Recipe, StepDropCorr
+from mlfeatures import Selectors as s
+
+recipe = Recipe(target="Sale_Price").add(StepDropCorr(s.numeric_features(), threshold=0.75))
+fitted = recipe.fit(ames)
+```
+
+We can see which columns were removed by comparing the column names before and after.
+
+```{python}
+#| label: stepdropcorr-removed
+sorted(set(ames.columns) - set(fitted.transform(ames).columns))
+```
+
+We can see that when we lower this threshold to the extreme,
+more columns are removed.
+
+```{python}
+#| label: stepdropcorr-threshold
+recipe = Recipe(target="Sale_Price").add(StepDropCorr(s.numeric_features(), threshold=0.25))
+fitted = recipe.fit(ames)
+sorted(set(ames.columns) - set(fitted.transform(ames).columns))
+```

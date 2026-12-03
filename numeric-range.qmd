@@ -206,50 +206,57 @@ range_rec |>
 #| label: python-setup
 #| echo: false
 import pandas as pd
-from sklearn import set_config
 
-set_config(transform_output="pandas")
 pd.set_option('display.precision', 3)
 ```
 
-We are using the `ames` data set for examples.
-{sklearn} provided the `MinMaxScaler()` method we can use.
-By default we can use this method to perform both the centering and scaling.
+{mlfeatures} provides `StepRange()`, 
+which scales numeric columns to $[0, 1]$ by default and, 
+like `step_range()` in R, clips new values to the range.
 
 ```{python}
-#| label: minmaxscaler
+#| label: steprange
 from feazdata import ames
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import MinMaxScaler
+from mlfeatures import Recipe, StepRange
+from mlfeatures import Selectors as s
 
-ct = ColumnTransformer(
-    [('minmax', MinMaxScaler(), ['Sale_Price', 'Lot_Area', 'Wood_Deck_SF',  'Mas_Vnr_Area'])], 
-    remainder="passthrough")
-
-ct.fit(ames)
-ct.transform(ames)
+recipe = Recipe(target="Sale_Price").add(StepRange(s.numeric_features()))
+fitted = recipe.fit(ames)
+fitted.transform(ames)[["Sale_Price", "Lot_Area", "Wood_Deck_SF", "Mas_Vnr_Area"]]
 ```
 
-`MinMaxScaler()` doesn't clip by default, we can turn this back on by setting `clip=True`.
+The `min` and `max` arguments set a different range.
 
 ```{python}
-#| label: minmaxscaler-clip-true
-ct = ColumnTransformer(
-    [('minmax', MinMaxScaler(clip=True), ['Sale_Price', 'Lot_Area', 'Wood_Deck_SF',  'Mas_Vnr_Area'])], 
-    remainder="passthrough")
-
-ct.fit(ames)
-ct.transform(ames)
+#| label: steprange-min-max
+recipe = Recipe(target="Sale_Price").add(StepRange(s.numeric_features(), min=-1, max=1))
+fitted = recipe.fit(ames)
+fitted.transform(ames)[["Sale_Price", "Lot_Area", "Wood_Deck_SF", "Mas_Vnr_Area"]]
 ```
 
-We can also set a different range other than `(0, 1)` with the `feature_range` argument
+Clipping only matters for new data, 
+so we make a small data frame with a very small and a very large `Lot_Area`.
 
 ```{python}
-#| label: minmaxscaler-feature_range
-ct = ColumnTransformer(
-    [('minmax', MinMaxScaler(feature_range=(-1,1)), ['Sale_Price', 'Lot_Area', 'Wood_Deck_SF',  'Mas_Vnr_Area'])], 
-    remainder="passthrough")
+#| label: new-data
+new_data = ames.head(3).assign(Lot_Area=[0, 11000, 1000000])
+new_data[["Lot_Area"]]
+```
 
-ct.fit(ames)
-ct.transform(ames)
+With the default `clipping=True`, out-of-range values move to the edges.
+
+```{python}
+#| label: steprange-clipping-true
+recipe = Recipe(target="Sale_Price").add(StepRange(["Lot_Area"]))
+fitted = recipe.fit(ames)
+fitted.transform(new_data)[["Lot_Area"]]
+```
+
+With `clipping=False` they land outside the range.
+
+```{python}
+#| label: steprange-clipping-false
+recipe = Recipe(target="Sale_Price").add(StepRange(["Lot_Area"], clipping=False))
+fitted = recipe.fit(ames)
+fitted.transform(new_data)[["Lot_Area"]]
 ```

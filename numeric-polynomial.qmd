@@ -346,39 +346,36 @@ poly_rec |>
 ```{python}
 #| label: python-setup
 #| echo: false
+import warnings
 import pandas as pd
-from sklearn import set_config
 
-set_config(transform_output="pandas")
+# numpy on macOS can emit spurious floating point warnings from matrix multiplication
+warnings.filterwarnings("ignore", category=RuntimeWarning, message=".*matmul")
 pd.set_option('display.precision', 3)
 ```
 
 We are using the `ames` data set for examples.
-{sklearn} provided the `PolynomialFeatures()`.
-We can use it out of the box.
+{mlfeatures} provides the `StepPolynomial()` step.
+The new columns are named `<column>_1`, `<column>_2`, and so on, and the original columns are replaced.
 
 ```{python}
-#| label: polynomialfeatures
+#| label: steppolynomial
 from feazdata import ames
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import PolynomialFeatures
+from mlfeatures import Recipe, StepPolynomial
 
-ct = ColumnTransformer(
-    [('polynomial', PolynomialFeatures(), ['Lot_Area'])], 
-    remainder="passthrough")
-
-ct.fit(ames)
-ct.transform(ames)
+recipe = Recipe().add(StepPolynomial(["Lot_Area", "Year_Built"]))
+fitted = recipe.fit(ames)
+fitted.transform(ames).filter(regex="^(Lot_Area|Year_Built)")
 ```
 
-Or we can change the degree using the `degree` argument
+If you don't like the default number of features created, you can use the `degree` argument to change it.
 
 ```{python}
-#| label: polynomialfeatures-degree
-ct = ColumnTransformer(
-    [('polynomial', PolynomialFeatures(degree = 4), ['Lot_Area'])], 
-    remainder="passthrough")
-
-ct.fit(ames)
-ct.transform(ames)
+#| label: steppolynomial-degree
+recipe = Recipe().add(StepPolynomial(["Lot_Area", "Year_Built"], degree=5))
+fitted = recipe.fit(ames)
+fitted.transform(ames).filter(regex="^(Lot_Area|Year_Built)")
 ```
+
+`StepPolynomial()` only creates orthogonal polynomials,
+so there is no counterpart to the `raw = TRUE` option in R.

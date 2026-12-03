@@ -19,5 +19,62 @@ WIP
 
 ## R Examples
 
+```{r}
+#| label: tmp-force-knitr
+#| include: false
+# TODO: remove once this chapter has real R examples.
+# An R chunk makes quarto use the knitr engine instead of jupyter.
+```
+
 ## Python Examples
+
+```{python}
+#| label: python-setup
+#| echo: false
+import pandas as pd
+
+pd.set_option('display.precision', 3)
+```
+
+We are using the `ames` data set for examples, which has the `Latitude` and `Longitude` of each house in Ames, Iowa.
+{mlfeatures} provides the `StepGeoDistance()` step, which replaces the latitude and longitude columns with the distance to a reference point.
+Below we use a point near the center of the Iowa State University campus.
+By default the distance is the great-circle (haversine) distance in meters.
+
+```{python}
+#| label: stepgeodistance
+from feazdata import ames
+from mlfeatures import Recipe, StepGeoDistance
+
+recipe = Recipe(target="Sale_Price").add(
+    StepGeoDistance(
+        "Latitude",
+        "Longitude",
+        ref_lat=42.0267,
+        ref_lon=-93.6465,
+        name="distance_to_campus",
+    )
+)
+fitted = recipe.fit(ames)
+fitted.transform(ames)[["Sale_Price", "distance_to_campus"]]
+```
+
+Distances tend to be right-skewed, so we can set `log_distance=True` to take the [logarithm](numeric-logarithms) of the distance.
+
+```{python}
+#| label: stepgeodistance-log
+recipe = Recipe(target="Sale_Price").add(
+    StepGeoDistance(
+        "Latitude",
+        "Longitude",
+        ref_lat=42.0267,
+        ref_lon=-93.6465,
+        log_distance=True,
+        name="log_distance_to_campus",
+    )
+)
+fitted = recipe.fit(ames)
+fitted.transform(ames)[["Sale_Price", "log_distance_to_campus"]]
+```
+
 

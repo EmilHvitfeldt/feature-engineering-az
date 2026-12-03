@@ -200,38 +200,43 @@ wait for the distribution step
 #| label: python-setup
 #| echo: false
 import pandas as pd
-from sklearn import set_config
 
-set_config(transform_output="pandas")
 pd.set_option('display.precision', 3)
 ```
 
-We are using the `ames` data set for examples.
-{sklearn} provided the `SimpleImputer()` method we can use.
-The main argument we will use is `strategy` which we can set to determine the type of imputing.
+We are using the `flights` data set for examples.
+{mlfeatures} provides the `StepImputeMean()`, `StepImputeMedian()` and `StepImputeMode()` steps.
+Below are the rows of `flights` that have a missing value in at least one of the columns we are going to impute.
 
 ```{python}
-#| label: simpleimputer
-from feazdata import ames
-from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
+#| label: flights-missing
+from feazdata import flights
 
-ct = ColumnTransformer(
-    [('mean_impute', SimpleImputer(strategy='mean'), ['Sale_Price', 'Lot_Area', 'Wood_Deck_SF',  'Mas_Vnr_Area'])], 
-    remainder="passthrough")
-
-ct.fit(ames)
-ct.transform(ames)
+columns = ["dep_delay", "arr_delay", "air_time"]
+missing_rows = flights[columns].isna().any(axis=1)
+flights.loc[missing_rows, columns]
 ```
 
-Setting `strategy='median'` switches the imputer to do median imputing.
+We can impute these columns with their means using `StepImputeMean()`.
 
 ```{python}
-#| label: simpleimputer-median
-ct = ColumnTransformer(
-    [('median_impute', SimpleImputer(strategy='median'), ['Sale_Price', 'Lot_Area', 'Wood_Deck_SF',  'Mas_Vnr_Area'])], 
-    remainder="passthrough")
+#| label: stepimputemean
+from mlfeatures import Recipe, StepImputeMean, StepImputeMedian
 
-ct.fit(ames)
-ct.transform(ames)
+recipe = Recipe().add(StepImputeMean(columns))
+fitted = recipe.fit(flights)
+fitted.transform(flights).loc[missing_rows, columns]
 ```
+
+`StepImputeMedian()` works the same way,
+but imputes with the median instead.
+
+```{python}
+#| label: stepimputemedian
+recipe = Recipe().add(StepImputeMedian(columns))
+fitted = recipe.fit(flights)
+fitted.transform(flights).loc[missing_rows, columns]
+```
+
+`StepImputeMode()` is used for categorical columns, 
+where the mean and median are not defined.

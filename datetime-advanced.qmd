@@ -215,3 +215,53 @@ We will cover explicit circular methods in @sec-datetime-periodic.
 ## R Examples
 
 ## Python Examples
+
+```{python}
+#| label: python-setup
+#| echo: false
+import polars as pl
+
+pl.Config.set_tbl_rows(15)
+```
+
+We will illustrate these features on small data frames of dates, 
+like the charts above.
+First, the days around Black Friday of 2023.
+
+```{python}
+#| label: dates
+import datetime
+import polars as pl
+
+dates = pl.DataFrame({
+    "date": pl.date_range(datetime.date(2023, 11, 19), datetime.date(2023, 11, 29), eager=True)
+})
+dates
+```
+
+Black Friday isn't one of the named holidays that `StepHoliday()` knows about, 
+but it accepts recurrence rules with the `rules` argument.
+Black Friday is the last Friday of November, 
+which we write as a [dateutil](https://dateutil.readthedocs.io/en/stable/rrule.html) rule.
+This gives us the indicator for the single day.
+
+```{python}
+#| label: stepholiday-rules
+from dateutil.rrule import FR, YEARLY, rrule
+from mlfeatures import Recipe, StepHoliday
+
+last_friday_of_november = rrule(
+    YEARLY, bymonth=11, byweekday=FR(-1), dtstart=datetime.datetime(2000, 1, 1)
+)
+
+recipe = Recipe().add(
+    StepHoliday(
+        ["date"],
+        holidays=[],
+        rules={"Black Friday": last_friday_of_november},
+        keep_original_cols=True,
+    )
+)
+fitted = recipe.fit(dates)
+fitted.transform(dates)
+```

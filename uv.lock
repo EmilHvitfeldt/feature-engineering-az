@@ -209,7 +209,7 @@ dependencies = [
     { name = "feazdata" },
     { name = "imbalanced-learn" },
     { name = "ipykernel" },
-    { name = "mlfeatures" },
+    { name = "mlfeatures", extra = ["holidays"] },
     { name = "pandas" },
     { name = "scikit-learn" },
     { name = "setuptools" },
@@ -223,7 +223,7 @@ requires-dist = [
     { name = "feazdata", specifier = "==0.0.3" },
     { name = "imbalanced-learn", specifier = ">=0.14.2,<0.15" },
     { name = "ipykernel", specifier = ">=6.29.2,<7" },
-    { name = "mlfeatures", specifier = ">=0.1.1,<0.2" },
+    { name = "mlfeatures", extras = ["holidays"], specifier = ">=0.1.1,<0.2" },
     { name = "pandas", specifier = ">=2.1.4,<3" },
     { name = "scikit-learn", specifier = ">=1.3.2,<2" },
     { name = "setuptools", specifier = ">=75.7.0,<76" },
@@ -319,6 +319,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/69/84/4c6367d6b58deaf0fa84999ec819e7578eee96cea6cbd613640d0625ed5e/h5py-3.13.0-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:56dd172d862e850823c4af02dc4ddbc308f042b85472ffdaca67f1598dff4a57", size = 4664255, upload-time = "2025-02-18T16:03:31.903Z" },
     { url = "https://files.pythonhosted.org/packages/fd/41/bc2df86b72965775f6d621e0ee269a5f3ac23e8f870abf519de9c7d93b4d/h5py-3.13.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:be949b46b7388074c5acae017fbbe3e5ba303fd9daaa52157fdfef30bbdacadd", size = 4927580, upload-time = "2025-02-18T16:03:36.429Z" },
     { url = "https://files.pythonhosted.org/packages/97/34/165b87ea55184770a0c1fcdb7e017199974ad2e271451fd045cfe35f3add/h5py-3.13.0-cp313-cp313-win_amd64.whl", hash = "sha256:4f97ecde7ac6513b21cd95efdfc38dc6d19f96f6ca6f2a30550e94e551458e0a", size = 2940890, upload-time = "2025-02-18T16:03:41.037Z" },
+]
+
+[[package]]
+name = "holidays"
+version = "0.86"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "python-dateutil" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/4d/9f/f1d09d41497315baa7adf0a43f1990def8c8267cb24da2fc8aa49b2ed731/holidays-0.86.tar.gz", hash = "sha256:a566041e9ff81554661a7be282d6ec37d0d328a0e01a2e3da587421aaf630a07", size = 811000, upload-time = "2025-12-01T21:28:28.495Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bc/7a/249c08ca6b7d5aa6b6ade324115ffe96d33ace0964a544f4307a421ce9f8/holidays-0.86-py3-none-any.whl", hash = "sha256:c6bc9476da5eb93ba6d7b498b9824e42cdd9a32e14002dd2bbd4cb5256c9ddcf", size = 1326429, upload-time = "2025-12-01T21:28:26.525Z" },
 ]
 
 [[package]]
@@ -594,6 +606,11 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/be/67/067c1de33ea83221e437eb9f1b8f504ba0f517295649b60065b11a73c5dd/mlfeatures-0.1.1.tar.gz", hash = "sha256:de7f94cd73ff0e84e75c008c251ac98c72dc8ed50869ea9b87f52906cc7a59ed", size = 2827277, upload-time = "2026-12-01T17:53:40.91Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/de/81/e37bda2040ee0d5d73ceb7af26e76a7e7a4e9f43d0165bcc92bcf5f7ca8a/mlfeatures-0.1.1-py3-none-any.whl", hash = "sha256:e08b95991cbffb6825b801ae458fc30a83a2933d1e4c5a3002cc19b8395241e2", size = 2327861, upload-time = "2026-12-01T17:53:39.227Z" },
+]
+
+[package.optional-dependencies]
+holidays = [
+    { name = "holidays" },
 ]
 
 [[package]]
